@@ -104,3 +104,57 @@ function week_calories(mysqli $conn, $userId) {
     }
     return $days;
 }
+
+// ---------- Foods ----------
+
+// All food categories, A-Z
+function food_categories(mysqli $conn) {
+    $result = $conn->query("SELECT DISTINCT category FROM foods ORDER BY category");
+    return array_column($result->fetch_all(MYSQLI_ASSOC), "category");
+}
+
+// Search foods by name and/or category. $sort: name, cal_low, cal_high, protein
+function search_foods(mysqli $conn, $q = "", $category = "", $sort = "name") {
+    $sql = "SELECT id, name, category, serving_size, calories, protein, carbs, fat
+            FROM foods WHERE 1 = 1";
+    $types = "";
+    $params = [];
+
+    if ($q !== "") {
+        $sql .= " AND name LIKE ?";
+        $types .= "s";
+        $params[] = "%" . addcslashes($q, "%_\\") . "%";   // escape LIKE wildcards typed by the user
+    }
+    if ($category !== "") {
+        $sql .= " AND category = ?";
+        $types .= "s";
+        $params[] = $category;
+    }
+
+    // Only these fixed ORDER BY texts are ever used, never user input
+    $orders = [
+        "name"     => "name ASC",
+        "cal_low"  => "calories ASC, name ASC",
+        "cal_high" => "calories DESC, name ASC",
+        "protein"  => "protein DESC, name ASC",
+    ];
+    $sql .= " ORDER BY " . ($orders[$sort] ?? $orders["name"]) . " LIMIT 200";
+
+    $stmt = $conn->prepare($sql);
+    if ($params) {
+        $stmt->bind_param($types, ...$params);
+    }
+    $stmt->execute();
+    $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+    $stmt->close();
+
+    foreach ($rows as &$r) {            // real numbers instead of strings
+        $r["id"] = (int) $r["id"];
+        $r["calories"] = (int) $r["calories"];
+        $r["protein"] = (float) $r["protein"];
+        $r["carbs"] = (float) $r["carbs"];
+        $r["fat"] = (float) $r["fat"];
+    }
+    unset($r);
+    return $rows;
+}

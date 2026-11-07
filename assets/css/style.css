@@ -399,3 +399,43 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .tip { background: var(--primary-soft); border-radius: var(--radius-sm); padding: 14px 16px; margin-top: 14px; }
 .tip strong { display: block; color: var(--primary-dark); margin-bottom: 4px; font-size: .85rem; text-transform: uppercase; letter-spacing: .05em; }
 .tip p { margin: 0; font-size: .94rem; }
+
+/* =====================================================
+   Foods page
+   ===================================================== */
+[hidden] { display: none !important; }
+
+.toolbar { display: grid; grid-template-columns: 1fr 210px auto; gap: 10px; align-items: center; }
+.toolbar .chips-filter { grid-column: 1 / -1; }
+@media (max-width: 700px) { .toolbar { grid-template-columns: 1fr; } }
+
+.chips-filter { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn {
+  border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 14px;
+  border-radius: 999px; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: .15s;
+}
+.chip-btn:hover { border-color: var(--primary); color: var(--primary-dark); }
+.chip-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+.result-line { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 18px 0 12px; }
+
+.food-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; transition: opacity .15s; }
+.food-grid.loading { opacity: .5; }
+.food-card {
+  display: flex; flex-direction: column; gap: 6px; background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px; transition: .15s;
+}
+.food-card:hover { transform: translateY(-2px); border-color: #bfe0cf; }
+.food-card p { margin: 0; }
+.food-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.food-head h3 { font-size: 1rem; margin: 0; }
+.food-head .badge { white-space: nowrap; font-size: .7rem; }
+.food-cal { font-size: .95rem; color: var(--muted); }
+.food-cal strong { font-size: 1.7rem; color: var(--ink); }
+.food-macros { display: flex; gap: 12px; flex-wrap: wrap; font-size: .82rem; color: var(--muted); margin-bottom: 6px; }
+.food-card .btn { margin-top: auto; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+.dot-pro { background: var(--c-pro); }
+.dot-carb { background: var(--c-carb); }
+.dot-fat { background: var(--c-fat); }
