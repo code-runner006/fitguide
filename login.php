@@ -1,6 +1,5 @@
 <?php
-session_start();
-require "db.php";
+require "includes/bootstrap.php";
 
 if (isset($_SESSION["user_id"])) {
     header("Location: home.php");
@@ -37,7 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login - FitGuide</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 <div class="card small-card">
