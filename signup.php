@@ -1,89 +1,94 @@
 <?php
 require "includes/bootstrap.php";
-
-if (isset($_SESSION["user_id"])) {
-    header("Location: home.php");
-    exit;
-}
+require_guest();
 
 $errors = [];
-$v = [
+$old = [
     "username" => "", "email" => "", "full_name" => "", "sex" => "",
     "age" => "", "height_cm" => "", "weight_kg" => "",
     "activity_level" => "", "goal" => ""
 ];
 
-if ($_SERVER["REQUEST_METHOD"] == "POST") {
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
-    foreach (array_keys($v) as $k) {
-        $v[$k] = trim($_POST[$k] ?? "");
+    // Read the text fields (ignore anything that is not plain text)
+    foreach (array_keys($old) as $k) {
+        $old[$k] = (isset($_POST[$k]) && is_string($_POST[$k])) ? trim($_POST[$k]) : "";
     }
-    $password = $_POST["password"] ?? "";
-    $confirm  = $_POST["confirm"] ?? "";
+    $password = (isset($_POST["password"]) && is_string($_POST["password"])) ? $_POST["password"] : "";
+    $confirm  = (isset($_POST["confirm"]) && is_string($_POST["confirm"])) ? $_POST["confirm"] : "";
 
-    // ---------- Validation ----------
-    if (!preg_match("/^[A-Za-z0-9_]{3,30}$/", $v["username"])) {
-        $errors[] = "Username must be 3-30 characters (letters, numbers, underscore).";
+    if (!csrf_check()) {
+        $errors["form"] = "Your session expired. Please try again.";
     }
-    if (!filter_var($v["email"], FILTER_VALIDATE_EMAIL)) {
-        $errors[] = "Invalid email address.";
+
+    // ---------- Validation (always done on the server) ----------
+    if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $old["username"])) {
+        $errors["username"] = "Use 3-30 letters, numbers or underscores.";
     }
-    if (strlen($password) < 8) {
-        $errors[] = "Password must be at least 8 characters.";
+    if (!filter_var($old["email"], FILTER_VALIDATE_EMAIL) || strlen($old["email"]) > 100) {
+        $errors["email"] = "Enter a valid email address.";
+    }
+    if (strlen($password) < 8 || strlen($password) > 72) {
+        $errors["password"] = "Password must be 8-72 characters.";
     }
     if ($password !== $confirm) {
-        $errors[] = "Passwords do not match.";
+        $errors["confirm"] = "Passwords do not match.";
     }
-    if ($v["full_name"] === "") {
-        $errors[] = "Full name is required.";
+    if ($old["full_name"] === "" || mb_strlen($old["full_name"]) > 100) {
+        $errors["full_name"] = "Enter your full name.";
     }
-    if (!in_array($v["sex"], ["male", "female"])) {
-        $errors[] = "Please select your sex.";
+    if (!in_array($old["sex"], ["male", "female"], true)) {
+        $errors["sex"] = "Please choose one.";
     }
-    if ($v["age"] < 10 || $v["age"] > 100) {
-        $errors[] = "Age must be between 10 and 100.";
+    if (!ctype_digit($old["age"]) || (int) $old["age"] < 10 || (int) $old["age"] > 100) {
+        $errors["age"] = "Age must be between 10 and 100.";
     }
-    if ($v["height_cm"] < 100 || $v["height_cm"] > 250) {
-        $errors[] = "Height must be between 100 and 250 cm.";
+    if (!is_numeric($old["height_cm"]) || $old["height_cm"] < 100 || $old["height_cm"] > 250) {
+        $errors["height_cm"] = "Height must be between 100 and 250 cm.";
     }
-    if ($v["weight_kg"] < 30 || $v["weight_kg"] > 300) {
-        $errors[] = "Weight must be between 30 and 300 kg.";
+    if (!is_numeric($old["weight_kg"]) || $old["weight_kg"] < 30 || $old["weight_kg"] > 300) {
+        $errors["weight_kg"] = "Weight must be between 30 and 300 kg.";
     }
-    if (!in_array($v["activity_level"], ["sedentary", "light", "moderate", "active", "very_active"])) {
-        $errors[] = "Please select your activity level.";
+    if (!in_array($old["activity_level"], ["sedentary", "light", "moderate", "active", "very_active"], true)) {
+        $errors["activity_level"] = "Please choose your activity level.";
     }
-    if (!in_array($v["goal"], ["lose", "maintain", "gain"])) {
-        $errors[] = "Please select your goal.";
+    if (!in_array($old["goal"], ["lose", "maintain", "gain"], true)) {
+        $errors["goal"] = "Please choose one.";
     }
 
-    // ---------- Check username/email already taken ----------
-    if (empty($errors)) {
-        $stmt = $conn->prepare("SELECT id FROM users WHERE username = ? OR email = ?");
-        $stmt->bind_param("ss", $v["username"], $v["email"]);
+    // ---------- Is the username or email already used? ----------
+    if (!$errors) {
+        $stmt = $conn->prepare("SELECT username, email FROM users WHERE username = ? OR email = ?");
+        $stmt->bind_param("ss", $old["username"], $old["email"]);
         $stmt->execute();
-        if ($stmt->get_result()->num_rows > 0) {
-            $errors[] = "Username or email is already registered.";
+        $result = $stmt->get_result();
+        while ($row = $result->fetch_assoc()) {
+            if (strcasecmp($row["username"], $old["username"]) === 0) {
+                $errors["username"] = "That username is already taken.";
+            }
+            if (strcasecmp($row["email"], $old["email"]) === 0) {
+                $errors["email"] = "That email is already registered.";
+            }
         }
         $stmt->close();
     }
 
-    // ---------- Save to database ----------
-    if (empty($errors)) {
+    // ---------- Save: users row + profiles row, together or not at all ----------
+    if (!$errors) {
         $conn->begin_transaction();
         try {
             $hash = password_hash($password, PASSWORD_DEFAULT);
 
-            $stmt = $conn->prepare(
-                "INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)"
-            );
-            $stmt->bind_param("sss", $v["username"], $v["email"], $hash);
+            $stmt = $conn->prepare("INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)");
+            $stmt->bind_param("sss", $old["username"], $old["email"], $hash);
             $stmt->execute();
             $user_id = $conn->insert_id;
             $stmt->close();
 
-            $age = (int) $v["age"];
-            $height = (float) $v["height_cm"];
-            $weight = (float) $v["weight_kg"];
+            $age = (int) $old["age"];
+            $height = (float) $old["height_cm"];
+            $weight = (float) $old["weight_kg"];
 
             $stmt = $conn->prepare(
                 "INSERT INTO profiles
@@ -92,95 +97,196 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
             );
             $stmt->bind_param(
                 "issiddss",
-                $user_id, $v["full_name"], $v["sex"], $age,
-                $height, $weight, $v["activity_level"], $v["goal"]
+                $user_id, $old["full_name"], $old["sex"], $age,
+                $height, $weight, $old["activity_level"], $old["goal"]
             );
             $stmt->execute();
             $stmt->close();
 
             $conn->commit();
-            header("Location: login.php?registered=1");
-            exit;
+            redirect("login.php?registered=1");
 
         } catch (Throwable $ex) {
             $conn->rollback();
-            $errors[] = "Something went wrong. Please try again.";
+            $errors["form"] = "Something went wrong. Please try again.";
         }
     }
 }
+
+// If only the body-detail fields have errors, open step 2 straight away
+$accountKeys = ["username", "email", "password", "confirm"];
+$startStep = ($errors && !array_intersect_key($errors, array_flip($accountKeys))) ? 2 : 1;
+
+$pageTitle = "Create account";
+$layout = "auth";
+require "includes/header.php";
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Sign Up - FitGuide</title>
-    <link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="card">
-    <h1>Create your FitGuide account</h1>
+<div class="auth">
+    <aside class="auth-side">
+        <a class="brand" href="index.php"><svg class="icon"><use href="#i-logo"/></svg><span>FitGuide</span></a>
+        <div>
+            <h2>Your plan starts with a few details</h2>
+            <p>We use them to work out how much you should eat every day.</p>
+            <ul class="auth-points">
+                <li><svg class="icon"><use href="#i-check"/></svg>Daily calorie and macro targets made for you</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>Pakistani foods with their macros</li>
+                <li><svg class="icon"><use href="#i-check"/></svg>Track meals, weight and workouts</li>
+            </ul>
+        </div>
+        <p class="small">Free to use. Your password is stored securely and never shared.</p>
+    </aside>
 
-    <?php foreach ($errors as $err): ?>
-        <p class="error"><?= e($err) ?></p>
-    <?php endforeach; ?>
+    <main class="auth-main">
+        <div class="auth-box">
+            <a class="brand auth-mobile-brand" href="index.php"><svg class="icon"><use href="#i-logo"/></svg><span>FitGuide</span></a>
+            <h1>Create your account</h1>
+            <p class="muted">It takes about a minute.</p>
 
-    <form method="POST">
-        <h3>Account</h3>
-        <label>Username</label>
-        <input type="text" name="username" value="<?= e($v["username"]) ?>" required>
+            <?php if (isset($errors["form"])): ?>
+                <div class="alert alert-error"><?= e($errors["form"]) ?></div>
+            <?php endif; ?>
 
-        <label>Email</label>
-        <input type="email" name="email" value="<?= e($v["email"]) ?>" required>
+            <form method="POST" id="signupForm" data-start="<?= $startStep ?>" novalidate>
+                <?= csrf_field() ?>
 
-        <label>Password (min 8 characters)</label>
-        <input type="password" name="password" required>
+                <div class="stepper">
+                    <div class="s active"><div class="barline"></div>1. Account</div>
+                    <div class="s"><div class="barline"></div>2. Body details</div>
+                </div>
 
-        <label>Confirm password</label>
-        <input type="password" name="confirm" required>
+                <!-- STEP 1 -->
+                <fieldset class="step active">
+                    <div class="field<?= has_error($errors, "username") ?>" data-field="username">
+                        <label class="lbl" for="username">Username</label>
+                        <input class="input" type="text" id="username" name="username" maxlength="30"
+                               autocomplete="username" value="<?= e($old["username"]) ?>" required>
+                        <?= field_error($errors, "username") ?>
+                    </div>
 
-        <h3>Your body details</h3>
-        <label>Full name</label>
-        <input type="text" name="full_name" value="<?= e($v["full_name"]) ?>" required>
+                    <div class="field<?= has_error($errors, "email") ?>" data-field="email">
+                        <label class="lbl" for="email">Email</label>
+                        <input class="input" type="email" id="email" name="email" maxlength="100"
+                               autocomplete="email" value="<?= e($old["email"]) ?>" required>
+                        <?= field_error($errors, "email") ?>
+                    </div>
 
-        <label>Sex</label>
-        <select name="sex" required>
-            <option value="">-- select --</option>
-            <option value="male" <?= sel($v["sex"], "male") ?>>Male</option>
-            <option value="female" <?= sel($v["sex"], "female") ?>>Female</option>
-        </select>
+                    <div class="field<?= has_error($errors, "password") ?>" data-field="password">
+                        <label class="lbl" for="password">Password</label>
+                        <div class="input-wrap">
+                            <input class="input" type="password" id="password" name="password" maxlength="72"
+                                   autocomplete="new-password" required>
+                            <button type="button" class="toggle-pass" data-target="password" aria-label="Show or hide password">
+                                <svg class="icon"><use href="#i-eye"/></svg>
+                            </button>
+                        </div>
+                        <div class="strength"><span id="strengthBar"></span></div>
+                        <div class="strength-text" id="strengthText"></div>
+                        <?= field_error($errors, "password") ?>
+                    </div>
 
-        <label>Age</label>
-        <input type="number" name="age" value="<?= e($v["age"]) ?>" required>
+                    <div class="field<?= has_error($errors, "confirm") ?>" data-field="confirm">
+                        <label class="lbl" for="confirm">Confirm password</label>
+                        <div class="input-wrap">
+                            <input class="input" type="password" id="confirm" name="confirm" maxlength="72"
+                                   autocomplete="new-password" required>
+                            <button type="button" class="toggle-pass" data-target="confirm" aria-label="Show or hide password">
+                                <svg class="icon"><use href="#i-eye"/></svg>
+                            </button>
+                        </div>
+                        <?= field_error($errors, "confirm") ?>
+                    </div>
 
-        <label>Height (cm)</label>
-        <input type="number" step="0.1" name="height_cm" value="<?= e($v["height_cm"]) ?>" required>
+                    <div class="step-actions">
+                        <button type="button" class="btn btn-primary js-only" data-next>Continue</button>
+                    </div>
+                </fieldset>
 
-        <label>Weight (kg)</label>
-        <input type="number" step="0.1" name="weight_kg" value="<?= e($v["weight_kg"]) ?>" required>
+                <!-- STEP 2 -->
+                <fieldset class="step">
+                    <div class="field<?= has_error($errors, "full_name") ?>" data-field="full_name">
+                        <label class="lbl" for="full_name">Full name</label>
+                        <input class="input" type="text" id="full_name" name="full_name" maxlength="100"
+                               autocomplete="name" value="<?= e($old["full_name"]) ?>" required>
+                        <?= field_error($errors, "full_name") ?>
+                    </div>
 
-        <label>Activity level</label>
-        <select name="activity_level" required>
-            <option value="">-- select --</option>
-            <option value="sedentary" <?= sel($v["activity_level"], "sedentary") ?>>Sedentary (desk job, no exercise)</option>
-            <option value="light" <?= sel($v["activity_level"], "light") ?>>Light (1-3 workouts/week)</option>
-            <option value="moderate" <?= sel($v["activity_level"], "moderate") ?>>Moderate (3-5 workouts/week)</option>
-            <option value="active" <?= sel($v["activity_level"], "active") ?>>Active (6-7 workouts/week)</option>
-            <option value="very_active" <?= sel($v["activity_level"], "very_active") ?>>Very active (hard training/physical job)</option>
-        </select>
+                    <div class="field<?= has_error($errors, "sex") ?>" data-field="sex">
+                        <span class="lbl">Sex</span>
+                        <div class="choice-group">
+                            <label class="choice">
+                                <input type="radio" name="sex" value="male" <?= $old["sex"] === "male" ? "checked" : "" ?>>
+                                <span>Male</span>
+                            </label>
+                            <label class="choice">
+                                <input type="radio" name="sex" value="female" <?= $old["sex"] === "female" ? "checked" : "" ?>>
+                                <span>Female</span>
+                            </label>
+                        </div>
+                        <?= field_error($errors, "sex") ?>
+                    </div>
 
-        <label>Goal</label>
-        <select name="goal" required>
-            <option value="">-- select --</option>
-            <option value="lose" <?= sel($v["goal"], "lose") ?>>Lose weight</option>
-            <option value="maintain" <?= sel($v["goal"], "maintain") ?>>Maintain weight</option>
-            <option value="gain" <?= sel($v["goal"], "gain") ?>>Gain muscle / weight</option>
-        </select>
+                    <div class="form-row">
+                        <div class="field<?= has_error($errors, "age") ?>" data-field="age">
+                            <label class="lbl" for="age">Age</label>
+                            <input class="input" type="number" id="age" name="age" min="10" max="100"
+                                   value="<?= e($old["age"]) ?>" required>
+                            <?= field_error($errors, "age") ?>
+                        </div>
+                        <div class="field<?= has_error($errors, "height_cm") ?>" data-field="height_cm">
+                            <label class="lbl" for="height_cm">Height (cm)</label>
+                            <input class="input" type="number" step="0.1" id="height_cm" name="height_cm"
+                                   value="<?= e($old["height_cm"]) ?>" required>
+                            <?= field_error($errors, "height_cm") ?>
+                        </div>
+                        <div class="field<?= has_error($errors, "weight_kg") ?>" data-field="weight_kg">
+                            <label class="lbl" for="weight_kg">Weight (kg)</label>
+                            <input class="input" type="number" step="0.1" id="weight_kg" name="weight_kg"
+                                   value="<?= e($old["weight_kg"]) ?>" required>
+                            <?= field_error($errors, "weight_kg") ?>
+                        </div>
+                    </div>
 
-        <button type="submit">Sign Up</button>
-    </form>
+                    <div class="field<?= has_error($errors, "activity_level") ?>" data-field="activity_level">
+                        <label class="lbl" for="activity_level">Activity level</label>
+                        <select class="input" id="activity_level" name="activity_level" required>
+                            <option value="">Select...</option>
+                            <option value="sedentary" <?= sel($old["activity_level"], "sedentary") ?>>Sedentary (desk job, no exercise)</option>
+                            <option value="light" <?= sel($old["activity_level"], "light") ?>>Light (1-3 workouts a week)</option>
+                            <option value="moderate" <?= sel($old["activity_level"], "moderate") ?>>Moderate (3-5 workouts a week)</option>
+                            <option value="active" <?= sel($old["activity_level"], "active") ?>>Active (6-7 workouts a week)</option>
+                            <option value="very_active" <?= sel($old["activity_level"], "very_active") ?>>Very active (hard training or physical job)</option>
+                        </select>
+                        <?= field_error($errors, "activity_level") ?>
+                    </div>
 
-    <p class="small">Already have an account? <a href="login.php">Log in</a></p>
+                    <div class="field<?= has_error($errors, "goal") ?>" data-field="goal">
+                        <span class="lbl">Your goal</span>
+                        <div class="choice-group">
+                            <label class="choice">
+                                <input type="radio" name="goal" value="lose" <?= $old["goal"] === "lose" ? "checked" : "" ?>>
+                                <span>Lose weight<small>Eat a little less</small></span>
+                            </label>
+                            <label class="choice">
+                                <input type="radio" name="goal" value="maintain" <?= $old["goal"] === "maintain" ? "checked" : "" ?>>
+                                <span>Maintain<small>Stay the same</small></span>
+                            </label>
+                            <label class="choice">
+                                <input type="radio" name="goal" value="gain" <?= $old["goal"] === "gain" ? "checked" : "" ?>>
+                                <span>Gain muscle<small>Eat a little more</small></span>
+                            </label>
+                        </div>
+                        <?= field_error($errors, "goal") ?>
+                    </div>
+
+                    <div class="step-actions">
+                        <button type="button" class="btn btn-outline js-only" data-prev>Back</button>
+                        <button type="submit" class="btn btn-primary">Create account</button>
+                    </div>
+                </fieldset>
+            </form>
+
+            <p class="auth-foot">Already have an account? <a href="login.php">Log in</a></p>
+        </div>
+    </main>
 </div>
-</body>
-</html>
+<?php require "includes/footer.php"; ?>
