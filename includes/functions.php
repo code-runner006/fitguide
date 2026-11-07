@@ -50,12 +50,13 @@ function calculateMacros(array $p) {
     } else {
         $calories = $tdee;
     }
+    $calories = max($calories, 1200);   // safety floor: never advise less than 1200 kcal
 
     // 4. Split into macros
     $protein_per_kg = ($p["goal"] === "lose") ? 2.0 : 1.8;
-    $protein = $protein_per_kg * $p["weight_kg"];        // grams
-    $fat = ($calories * 0.25) / 9;                        // 25% of calories, 9 kcal per gram
-    $carbs = ($calories - $protein * 4 - $fat * 9) / 4;   // the rest, 4 kcal per gram
+    $protein = $protein_per_kg * $p["weight_kg"];                   // grams
+    $fat = ($calories * 0.25) / 9;                                   // 25% of calories, 9 kcal per gram
+    $carbs = max(0, ($calories - $protein * 4 - $fat * 9) / 4);      // the rest, 4 kcal per gram
 
     return [
         "bmr" => round($bmr), "tdee" => round($tdee), "calories" => round($calories),

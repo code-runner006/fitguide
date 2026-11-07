@@ -1,6 +1,8 @@
 <?php
 // Every page starts with: require "includes/bootstrap.php";
-// It starts the session, connects to the database and loads the helpers.
+// It sets the time zone, starts the session, connects to the database and loads the helpers.
+
+date_default_timezone_set("Asia/Karachi");
 
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
@@ -13,3 +15,4 @@ if (session_status() === PHP_SESSION_NONE) {
 require __DIR__ . "/../db.php";
 require __DIR__ . "/functions.php";
 require __DIR__ . "/auth.php";
+require __DIR__ . "/nutrition.php";
