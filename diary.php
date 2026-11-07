@@ -116,6 +116,7 @@ $isToday  = $date === $today;
 $pageTitle = "Food Diary";
 $active = "diary";
 $layout = "app";
+$pageScripts = ["diary.js"];
 require "includes/header.php";
 ?>
 <div class="page-head">
