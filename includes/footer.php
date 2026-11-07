@@ -13,5 +13,8 @@ if ($layout === "app"): ?>
 </footer>
 <?php endif; ?>
 <script src="assets/js/app.js" defer></script>
+<?php foreach (($pageScripts ?? []) as $script): ?>
+<script src="assets/js/<?= e($script) ?>" defer></script>
+<?php endforeach; ?>
 </body>
 </html>

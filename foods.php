@@ -31,6 +31,7 @@ $hasDiary = file_exists(__DIR__ . "/diary.php");
 $pageTitle = "Foods";
 $active = "foods";
 $layout = "app";
+$pageScripts = ["foods.js"];
 require "includes/header.php";
 ?>
 <div class="page-head">
