@@ -63,3 +63,14 @@ function calculateMacros(array $p) {
         "protein" => round($protein), "carbs" => round($carbs), "fat" => round($fat)
     ];
 }
+
+// One-time messages that survive a redirect (for example "Meal added")
+function flash_set($type, $message) {
+    $_SESSION["flash"] = ["type" => $type, "message" => $message];
+}
+
+function flash_get() {
+    $f = $_SESSION["flash"] ?? null;
+    unset($_SESSION["flash"]);
+    return $f;
+}

@@ -158,3 +158,35 @@ function search_foods(mysqli $conn, $q = "", $category = "", $sort = "name") {
     unset($r);
     return $rows;
 }
+
+// ---------- Diary ----------
+
+// Is this a real date written as YYYY-MM-DD?
+function valid_date($s) {
+    $d = DateTime::createFromFormat("Y-m-d", (string) $s);
+    return $d !== false && $d->format("Y-m-d") === $s;
+}
+
+// Today / Yesterday / Fri, 6 Nov 2026
+function friendly_date($date) {
+    if ($date === today()) {
+        return "Today";
+    }
+    if ($date === date("Y-m-d", strtotime("-1 day"))) {
+        return "Yesterday";
+    }
+    return date("D, j M Y", strtotime($date));
+}
+
+// Every food grouped by category, for the diary's food picker
+function foods_by_category(mysqli $conn) {
+    $result = $conn->query(
+        "SELECT id, name, category, serving_size, calories, protein, carbs, fat
+         FROM foods ORDER BY category, name"
+    );
+    $groups = [];
+    while ($r = $result->fetch_assoc()) {
+        $groups[$r["category"]][] = $r;
+    }
+    return $groups;
+}

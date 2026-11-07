@@ -439,3 +439,38 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .dot-pro { background: var(--c-pro); }
 .dot-carb { background: var(--c-carb); }
 .dot-fat { background: var(--c-fat); }
+
+/* =====================================================
+   Food diary
+   ===================================================== */
+.datenav { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.datenav form { display: flex; gap: 6px; }
+.datenav .input { width: auto; padding: 7px 10px; }
+.btn.disabled { opacity: .45; pointer-events: none; }
+
+.diary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 900px) { .diary-grid { grid-template-columns: 1fr; } }
+
+.sum-wrap { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.sum-wrap .macros-col { flex: 1; min-width: 190px; }
+.sum-wrap .macro-line { margin-bottom: 14px; }
+.ring-sm { width: 150px; height: 150px; flex: none; }
+.ring-sm::before { inset: 13px; }
+.ring-sm .big { display: block; font-size: 1.6rem; font-weight: 800; line-height: 1; }
+.ring-sm .sub { font-size: .75rem; color: var(--muted); }
+
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.preview-box {
+  background: var(--primary-soft); color: #14633d; border-radius: var(--radius-sm);
+  padding: 10px 12px; font-size: .88rem; margin-bottom: 14px;
+}
+.js-block { display: none; }
+.js .js-block { display: block; }
+
+.meal-right { display: flex; align-items: center; gap: 6px; }
+.meal-right form { margin: 0; }
+.icon-btn {
+  border: 0; background: none; color: var(--muted); font-size: 1.4rem; line-height: 1;
+  cursor: pointer; padding: 2px 9px; border-radius: 8px;
+}
+.icon-btn:hover { background: var(--danger-soft); color: var(--danger); }
