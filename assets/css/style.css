@@ -493,3 +493,33 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .plan-day ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: .92rem; }
 .plan-day li { margin-bottom: 4px; }
 .plan-day li strong { color: var(--ink); }
+
+
+/* =====================================================
+   Progress page
+   ===================================================== */
+.progress-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 18px; margin-top: 18px; }
+.progress-grid > * { min-width: 0; }
+@media (max-width: 900px) { .progress-grid { grid-template-columns: 1fr; } }
+.stat .value.sm { font-size: 1.35rem; }
+
+.chart-wrap { position: relative; }
+.chart svg { display: block; max-width: 100%; height: auto; }
+.chart .c-grid { stroke: var(--line); stroke-width: 1; }
+.chart .c-label { fill: var(--muted); font-size: 11px; font-family: var(--font); }
+.chart .c-line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .c-area { fill: rgba(31, 157, 99, .12); stroke: none; }
+.chart .c-dot { fill: #fff; stroke: var(--primary); stroke-width: 2.5; cursor: pointer; }
+.chart .c-dot.last { fill: var(--primary); }
+.chart .c-dot:focus { outline: none; stroke: var(--primary-dark); stroke-width: 4; }
+.chart-tip {
+  position: absolute; transform: translateX(-50%); background: var(--ink); color: #fff;
+  padding: 6px 10px; border-radius: 8px; font-size: .8rem; white-space: nowrap;
+  pointer-events: none; z-index: 5;
+}
+
+.table-log th { width: auto; }
+.table-log td.right { text-align: right; }
+.table-log form { margin: 0; }
+.delta-good { color: var(--primary-dark); font-weight: 600; }
+.delta-bad { color: var(--danger); font-weight: 600; }

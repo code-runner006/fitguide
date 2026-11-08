@@ -103,6 +103,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt->execute();
             $stmt->close();
 
+                        // First weight entry, so the progress chart has a starting point
+            $logDate = date("Y-m-d");
+            $stmt = $conn->prepare("INSERT INTO weight_logs (user_id, weight_kg, log_date) VALUES (?, ?, ?)");
+            $stmt->bind_param("ids", $user_id, $weight, $logDate);
+            $stmt->execute();
+            $stmt->close();
+
             $conn->commit();
             redirect("login.php?registered=1");
 
