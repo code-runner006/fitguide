@@ -76,6 +76,9 @@ require "includes/header.php";
             <?php if (isset($_GET["loggedout"])): ?>
                 <div class="alert alert-info">You have been logged out.</div>
             <?php endif; ?>
+            <?php if (isset($_GET["deleted"])): ?>
+                <div class="alert alert-info">Your account has been deleted.</div>
+            <?php endif; ?>
             <?php if ($error !== ""): ?>
                 <div class="alert alert-error"><?= e($error) ?></div>
             <?php endif; ?>

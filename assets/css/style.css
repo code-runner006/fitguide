@@ -523,3 +523,19 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .table-log form { margin: 0; }
 .delta-good { color: var(--primary-dark); font-weight: 600; }
 .delta-bad { color: var(--danger); font-weight: 600; }
+
+/* =====================================================
+   Profile page
+   ===================================================== */
+.profile-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start; }
+.profile-grid > * { min-width: 0; }
+@media (max-width: 900px) { .profile-grid { grid-template-columns: 1fr; } }
+.stack { display: grid; gap: 18px; }
+.target-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
+.target-grid div { background: var(--primary-soft); border-radius: var(--radius-sm); padding: 10px 12px; font-size: .82rem; color: var(--muted); }
+.target-grid strong { display: block; font-size: 1.3rem; color: var(--ink); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: #b93636; }
+.danger-zone { border-color: #f1c3c3; }
+.check-line { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; cursor: pointer; }
+.check-line input { width: auto; margin-top: 4px; }

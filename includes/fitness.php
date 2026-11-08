@@ -117,3 +117,42 @@ function delta_class($diff, $goal) {
     $good = ($goal === "lose" && $diff < 0) || ($goal === "gain" && $diff > 0);
     return $good ? "delta-good" : "delta-bad";
 }
+
+// ---------- Profile validation ----------
+
+// Checks the profile fields. Returns [cleaned values, errors].
+// Every key is always present in the cleaned array, so a form can show what was typed.
+function validate_profile(array $in) {
+    $keys = ["full_name", "email", "sex", "age", "height_cm", "weight_kg", "activity_level", "goal"];
+    $c = [];
+    foreach ($keys as $k) {
+        $c[$k] = (isset($in[$k]) && is_string($in[$k])) ? trim($in[$k]) : "";
+    }
+
+    $err = [];
+    if ($c["full_name"] === "" || mb_strlen($c["full_name"]) > 100) {
+        $err["full_name"] = "Enter your full name.";
+    }
+    if (!filter_var($c["email"], FILTER_VALIDATE_EMAIL) || strlen($c["email"]) > 100) {
+        $err["email"] = "Enter a valid email address.";
+    }
+    if (!in_array($c["sex"], ["male", "female"], true)) {
+        $err["sex"] = "Please choose one.";
+    }
+    if (!ctype_digit($c["age"]) || (int) $c["age"] < 10 || (int) $c["age"] > 100) {
+        $err["age"] = "Age must be between 10 and 100.";
+    }
+    if (!is_numeric($c["height_cm"]) || $c["height_cm"] < 100 || $c["height_cm"] > 250) {
+        $err["height_cm"] = "Height must be between 100 and 250 cm.";
+    }
+    if (!is_numeric($c["weight_kg"]) || $c["weight_kg"] < 30 || $c["weight_kg"] > 300) {
+        $err["weight_kg"] = "Weight must be between 30 and 300 kg.";
+    }
+    if (!in_array($c["activity_level"], ["sedentary", "light", "moderate", "active", "very_active"], true)) {
+        $err["activity_level"] = "Please choose your activity level.";
+    }
+    if (!in_array($c["goal"], ["lose", "maintain", "gain"], true)) {
+        $err["goal"] = "Please choose one.";
+    }
+    return [$c, $err];
+}
