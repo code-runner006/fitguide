@@ -1,0 +1,20 @@
+# FitGuide - Apache settings for this folder
+
+# No folder listings
+Options -Indexes
+
+# Friendly error pages
+ErrorDocument 403 /fitguide/errors/error.php?code=403
+ErrorDocument 404 /fitguide/errors/error.php?code=404
+ErrorDocument 500 /fitguide/errors/error.php?code=500
+
+# Never serve configuration or source-only files directly
+<FilesMatch "^(db\.php|db\.example\.php)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|md|sh|log)$">
+    Require all denied
+</FilesMatch>
+
+# Hide the Git folder and files
+RedirectMatch 404 /\.git
