@@ -16,3 +16,4 @@ require __DIR__ . "/../db.php";
 require __DIR__ . "/functions.php";
 require __DIR__ . "/auth.php";
 require __DIR__ . "/nutrition.php";
+require __DIR__ . "/fitness.php";
