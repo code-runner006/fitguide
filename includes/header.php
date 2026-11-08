@@ -31,6 +31,8 @@ $initial  = strtoupper(mb_substr($fullName, 0, 1));
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($pageTitle) ?> | FitGuide</title>
     <link rel="stylesheet" href="assets/css/style.css">
+    <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#1f9d63">
     <script nonce="<?= e($cspNonce ?? "") ?>">document.documentElement.classList.add("js");</script>
 </head>
 <body class="layout-<?= e($layout) ?>">
